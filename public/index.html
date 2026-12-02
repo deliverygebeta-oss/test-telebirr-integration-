@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<!-- Leave empty to call the backend that served this page (same origin). -->
+<meta name="api-base" content="" />
+<title>Telebirr payment console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+Ethiopic:wght@600;800&family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --ink: #0e1b16;
+    --ink-2: #33423b;
+    --mute: #55645d;
+    --page: #e4e9e5;
+    --slip: #fbfcfa;
+    --line: #c3cdc6;
+    --green: #078930;
+    --yellow: #fcdd09;
+    --red: #da121a;
+    --sans: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --ethiopic: "Noto Sans Ethiopic", "Nyala", var(--sans);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font: 400 16px/1.5 var(--sans);
+  }
+  :focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+  button, input { font: inherit; color: inherit; }
+  [hidden] { display: none !important; }
+
+  /* ---------- top bar ---------- */
+  .top {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    max-width: 1120px; margin: 0 auto; padding: 20px 24px 0;
+  }
+  .brand { display: flex; align-items: baseline; gap: 12px; font-weight: 700; letter-spacing: .01em; }
+  .brand .am { font-family: var(--ethiopic); font-weight: 800; font-size: 22px; line-height: 1; }
+  .brand .sep { width: 1px; height: 16px; background: var(--ink); opacity: .35; align-self: center; }
+  .health {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px;
+    border: 1.5px solid var(--ink); border-radius: 999px; font-size: 13px; font-weight: 500; background: var(--slip);
+  }
+  .health .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--line); flex: none; }
+  .health[data-state="ok"] .dot { background: var(--green); }
+  .health[data-state="warn"] .dot { background: var(--yellow); box-shadow: 0 0 0 1.5px var(--ink); }
+  .health[data-state="bad"] .dot { background: var(--red); }
+
+  /* ---------- layout ---------- */
+  .grid {
+    max-width: 1120px; margin: 0 auto; padding: 40px 24px 72px;
+    display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 56px; align-items: start;
+  }
+  .history { grid-column: 1 / -1; margin-top: 8px; }
+  @media (max-width: 860px) {
+    .grid { grid-template-columns: minmax(0, 1fr); gap: 40px; padding-top: 28px; }
+  }
+
+  .eyebrow { margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--mute); }
+  h1 {
+    margin: 0 0 14px; font-weight: 800; letter-spacing: -.025em; line-height: 1.02;
+    font-size: clamp(34px, 5vw, 56px);
+  }
+  .lede { margin: 0 0 28px; color: var(--ink-2); max-width: 44ch; }
+
+  /* ---------- form ---------- */
+  .field { margin-bottom: 18px; }
+  .field label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+  .field .hint { margin: 6px 0 0; font-size: 13px; color: var(--mute); }
+  .input-wrap { position: relative; }
+  input[type="text"] {
+    width: 100%; padding: 12px 14px; background: var(--slip);
+    border: 2px solid var(--ink); border-radius: 6px; font-size: 17px;
+  }
+  input[type="text"][aria-invalid="true"] { border-color: var(--red); }
+  .input-wrap .unit {
+    position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+    font: 500 13px var(--mono); color: var(--mute); pointer-events: none;
+  }
+  .field-error { margin: 6px 0 0; font-size: 13px; font-weight: 600; color: var(--red); }
+
+  button { cursor: pointer; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 13px 22px; border: 2px solid var(--ink); border-radius: 6px;
+    background: var(--ink); color: #fff; font-weight: 700; font-size: 16px;
+    transition: background .15s, border-color .15s, transform .15s;
+  }
+  .btn:hover:not(:disabled) { background: var(--green); border-color: var(--green); }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .btn.ghost { background: transparent; color: var(--ink); }
+  .btn.ghost:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .btn.small { padding: 7px 12px; font-size: 14px; white-space: nowrap; }
+
+  .notice {
+    margin: 28px 0 0; padding: 12px 14px 12px 18px; position: relative;
+    background: var(--slip); border-radius: 6px; font-size: 14px; color: var(--ink-2);
+  }
+  .notice::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; border-radius: 6px 0 0 6px;
+    background: linear-gradient(var(--green) 0 33.3%, var(--yellow) 0 66.6%, var(--red) 0);
+  }
+  .notice strong { color: var(--ink); }
+
+  .flow { margin: 28px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 14px; color: var(--ink-2); }
+  .flow li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; }
+  .flow b { font: 500 13px/22px var(--mono); color: var(--ink); }
+
+  .error-box {
+    margin-top: 16px; padding: 12px 14px; border: 2px solid var(--red); border-radius: 6px;
+    background: #fff; font-size: 14px;
+  }
+  .error-box strong { display: block; color: var(--red); margin-bottom: 2px; }
+
+  /* ---------- the order slip (signature) ---------- */
+  .slipcol { position: sticky; top: 24px; }
+  @media (max-width: 860px) { .slipcol { position: static; } }
+  .slip-wrap { filter: drop-shadow(0 14px 18px rgba(14, 27, 22, .14)); }
+  .slip {
+    position: relative; background: var(--slip); border-radius: 8px 8px 0 0; padding: 22px 24px 34px;
+    /* torn paper edge: a sawtooth mask along the bottom; the drop-shadow on the wrapper follows it */
+    -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%;
+            mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 16px 100%;
+  }
+  .slip.print { animation: print .55s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes print { from { transform: translateY(-18px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  .lamp { display: grid; gap: 3px; margin: -22px -24px 18px; border-radius: 8px 8px 0 0; overflow: hidden; }
+  .lamp i { display: block; height: 9px; opacity: .14; transition: opacity .4s; }
+  .lamp .g { background: var(--green); }
+  .lamp .y { background: var(--yellow); }
+  .lamp .r { background: var(--red); }
+  .slip[data-tone="ok"] .lamp .g,
+  .slip[data-tone="wait"] .lamp .y,
+  .slip[data-tone="fail"] .lamp .r { opacity: 1; }
+
+  .slip-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 18px; }
+  .slip-head .eyebrow { margin-bottom: 2px; }
+  .state { margin: 0; font-size: 26px; font-weight: 800; letter-spacing: -.015em; line-height: 1.1; }
+  .amount { margin: 0; font: 500 22px var(--mono); white-space: nowrap; }
+  .amount small { font-size: 13px; color: var(--mute); }
+
+  .empty { padding: 26px 0 10px; border-top: 2px dashed var(--line); color: var(--mute); font-size: 15px; }
+  .empty strong { display: block; color: var(--ink); font-size: 17px; margin-bottom: 4px; }
+
+  dl.fields { margin: 0; border-top: 2px dashed var(--line); }
+  .fields .row {
+    display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 12px; align-items: center;
+    padding: 11px 0; border-bottom: 1px solid var(--line);
+  }
+  .fields dt { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+  .fields dd { margin: 0; font: 500 12.5px var(--mono); overflow-wrap: anywhere; }
+
+  .code {
+    margin: 18px 0 0; padding: 14px; background: var(--ink); color: #eaf6ee; border-radius: 6px;
+  }
+  .code .code-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .code .eyebrow { margin: 0; color: #9db3a6; }
+  .code code { display: block; font: 500 14px/1.55 var(--mono); overflow-wrap: anywhere; }
+  .code .btn.ghost { color: #eaf6ee; border-color: #9db3a6; }
+  .code .btn.ghost:hover:not(:disabled) { background: #eaf6ee; color: var(--ink); border-color: #eaf6ee; }
+
+  .actions { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 18px; }
+  .auto { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-2); }
+  .auto input { width: 18px; height: 18px; accent-color: var(--green); }
+  .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--green); opacity: 0; }
+  .pulse.on { opacity: 1; animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { transform: scale(1.7); opacity: .35; } }
+  .checked { margin: 10px 0 0; font-size: 13px; color: var(--mute); }
+  .checked.warn { color: var(--ink); font-weight: 600; }
+
+  details.raw { margin-top: 16px; font-size: 13px; }
+  details.raw summary { cursor: pointer; font-weight: 600; color: var(--ink-2); }
+  details.raw pre {
+    margin: 8px 0 0; padding: 12px; max-height: 260px; overflow: auto; border-radius: 6px;
+    background: #eef2ef; font: 400 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere;
+  }
+
+  /* ---------- history ---------- */
+  .history h2 { margin: 0 0 4px; font-size: 24px; font-weight: 800; letter-spacing: -.015em; }
+  .history .sub { margin: 0 0 16px; font-size: 14px; color: var(--mute); }
+  .hist-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+  .list { border-top: 2px solid var(--ink); }
+  .item {
+    display: grid; grid-template-columns: 150px minmax(0, 1.4fr) 110px minmax(0, 1.6fr) 150px 70px;
+    gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px;
+  }
+  .item .mono { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+  .item .t { color: var(--mute); }
+  .item.none { display: block; color: var(--mute); padding: 20px 0; }
+  .chip {
+    display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    background: var(--line); color: var(--ink); text-align: center;
+  }
+  .chip[data-tone="ok"] { background: var(--green); color: #fff; }
+  .chip[data-tone="wait"] { background: var(--yellow); color: var(--ink); }
+  .chip[data-tone="fail"] { background: var(--red); color: #fff; }
+  @media (max-width: 860px) {
+    .item { grid-template-columns: 1fr auto; gap: 6px 12px; }
+    .item > :nth-child(2) { grid-column: 1; font-weight: 600; }
+    .item .mono { grid-column: 1 / -1; }
+    .item .chip { grid-column: 1; justify-self: start; padding: 2px 14px; }
+  }
+
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<noscript><p style="padding:24px">This console needs JavaScript.</p></noscript>
+
+<header class="top">
+  <div class="brand">
+    <span class="am" lang="am">ክፍያ</span><span class="sep" aria-hidden="true"></span><span>Payment console</span>
+  </div>
+  <div class="health" id="health" data-state="loading" role="status" aria-live="polite">
+    <span class="dot" aria-hidden="true"></span><span id="healthText">Checking backend…</span>
+  </div>
+</header>
+
+<main class="grid">
+  <!-- ============ create ============ -->
+  <section aria-labelledby="h1">
+    <p class="eyebrow">New order</p>
+    <h1 id="h1">Create a live Telebirr order</h1>
+    <p class="lede">Creates an order through the deployed backend and gives you the <code>receiveCode</code> the Telebirr SDK needs to start the payment.</p>
+
+    <form id="form" novalidate>
+      <div class="field">
+        <label for="title">Order title</label>
+        <input id="title" name="title" type="text" value="Test order" maxlength="64" autocomplete="off" />
+        <p class="field-error" id="titleErr" hidden></p>
+      </div>
+      <div class="field">
+        <label for="amount">Amount</label>
+        <div class="input-wrap">
+          <input id="amount" name="amount" type="text" inputmode="decimal" value="1.00" autocomplete="off" aria-describedby="amountHint" />
+          <span class="unit" aria-hidden="true">ETB</span>
+        </div>
+        <p class="hint" id="amountHint">Up to two decimals. Start with 1.00 while testing.</p>
+        <p class="field-error" id="amountErr" hidden></p>
+      </div>
+      <button class="btn" id="createBtn" type="submit">Create order</button>
+    </form>
+
+    <div class="error-box" id="createError" role="alert" hidden>
+      <strong id="createErrorTitle">Order not created</strong>
+      <span id="createErrorBody"></span>
+    </div>
+
+    <p class="notice" id="notice"><strong>This is live.</strong> Each order is a real, unpaid order on the production merchant account. It expires after 120 minutes, and no money moves until someone pays it inside the Telebirr SuperApp.</p>
+
+    <ol class="flow" aria-label="How an order gets paid">
+      <li><b>1</b><span>Create the order here. The backend signs it and asks Telebirr for a prepay ID.</span></li>
+      <li><b>2</b><span>The mobile app passes the <code>receiveCode</code> to the SDK, and the customer pays in the SuperApp.</span></li>
+      <li><b>3</b><span>This page checks the status every few seconds until the order is paid or fails.</span></li>
+    </ol>
+  </section>
+
+  <!-- ============ the slip ============ -->
+  <section class="slipcol" aria-label="Current order">
+    <div class="slip-wrap">
+      <article class="slip" id="slip" data-tone="none">
+        <div class="lamp" aria-hidden="true"><i class="g"></i><i class="y"></i><i class="r"></i></div>
+        <div class="slip-head">
+          <div>
+            <p class="eyebrow">Order slip</p>
+            <p class="state" id="stateText" aria-live="polite">No order yet</p>
+          </div>
+          <p class="amount" id="amountText" hidden></p>
+        </div>
+
+        <div class="empty" id="empty">
+          <strong>Nothing on the slip.</strong>
+          Create an order and its IDs and <code>receiveCode</code> print here.
+        </div>
+
+        <div id="orderBody" hidden>
+          <dl class="fields">
+            <div class="row"><dt>Order ID</dt><dd id="fId"></dd><button class="btn ghost small" type="button" data-copy="fId">Copy</button></div>
+            <div class="row"><dt>Prepay ID</dt><dd id="fPrepay"></dd><button class="btn ghost small" type="button" data-copy="fPrepay">Copy</button></div>
+            <div class="row"><dt>Title</dt><dd id="fTitle"></dd><span></span></div>
+            <div class="row"><dt>Created</dt><dd id="fCreated"></dd><span></span></div>
+            <div class="row" id="transRow" hidden><dt>Trans ID</dt><dd id="fTrans"></dd><button class="btn ghost small" type="button" data-copy="fTrans">Copy</button></div>
+          </dl>
+
+          <div class="code">
+            <div class="code-head">
+              <p class="eyebrow">receiveCode</p>
+              <button class="btn ghost small" type="button" data-copy="fCode">Copy</button>
+            </div>
+            <code id="fCode"></code>
+          </div>
+
+          <div class="actions">
+            <button class="btn" id="checkBtn" type="button">Check status</button>
+            <label class="auto"><input type="checkbox" id="auto" checked /> Check every 5 s <span class="pulse" id="pulse" aria-hidden="true"></span></label>
+          </div>
+          <p class="checked" id="checked" aria-live="polite"></p>
+
+          <details class="raw">
+            <summary>Last backend response</summary>
+            <pre id="raw">—</pre>
+          </details>
+        </div>
+      </article>
+    </div>
+    <p class="sr" id="copyLive" aria-live="polite"></p>
+  </section>
+
+  <!-- ============ history ============ -->
+  <section class="history" aria-labelledby="hh">
+    <div class="hist-head">
+      <div>
+        <h2 id="hh">Orders from this browser</h2>
+        <p class="sub">Saved on this device only. Open one to see its latest status.</p>
+      </div>
+      <button class="btn ghost small" id="clearBtn" type="button" hidden>Clear list</button>
+    </div>
+    <div class="list" id="list"></div>
+  </section>
+</main>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const API = (document.querySelector('meta[name="api-base"]')?.content || "").replace(/\/$/, "");
+  const STORE_KEY = "telebirr-console.orders.v1";
+  const WINDOW_MS = 120 * 60 * 1000; // matches timeout_express in the backend
+  const POLL_MS = 5000;
+
+  const OK = ["PAY_SUCCESS", "COMPLETED", "SUCCESS"];
+  const FAIL = ["PAY_FAILED", "FAILURE", "FAILED", "EXPIRED", "CLOSED", "ORDER_CLOSED"];
+  const WAIT = ["WAIT_PAY", "PAYING", "PENDING", "ACCEPTED"];
+  const toneOf = (s) => {
+    const k = String(s || "").toUpperCase();
+    return OK.includes(k) ? "ok" : FAIL.includes(k) ? "fail" : WAIT.includes(k) ? "wait" : s ? "unknown" : "none";
+  };
+  const LABEL = { ok: "Paid", wait: "Waiting for payment", fail: "Not paid", unknown: "Unrecognised status", none: "No order yet" };
+
+  const fmtTime = (ms) =>
+    new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "medium", timeZone: "Africa/Addis_Ababa" }).format(ms);
+  const fmtClock = (ms) =>
+    new Intl.DateTimeFormat("en-GB", { timeStyle: "medium", timeZone: "Africa/Addis_Ababa" }).format(ms);
+
+  /* ---------------- storage ---------------- */
+  let orders = [];
+  try { orders = JSON.parse(localStorage.getItem(STORE_KEY) || "[]"); } catch { orders = []; }
+  const persist = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(orders.slice(0, 25))); } catch {} };
+  const upsert = (o) => {
+    const i = orders.findIndex((x) => x.id === o.id);
+    if (i >= 0) orders[i] = { ...orders[i], ...o }; else orders.unshift(o);
+    orders = orders.slice(0, 25);
+    persist();
+  };
+
+  /* ---------------- http ---------------- */
+  async function api(path, opts = {}) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 45000);
+    try {
+      const res = await fetch(API + path, { ...opts, signal: ctl.signal });
+      let data = null;
+      try { data = await res.json(); } catch {}
+      return { ok: res.ok, status: res.status, data };
+    } finally { clearTimeout(timer); }
+  }
+
+  /* ---------------- health pill ---------------- */
+  async function loadHealth() {
+    const box = $("health"), txt = $("healthText");
+    try {
+      const { ok, data } = await api("/health");
+      if (!ok || !data) throw new Error("bad response");
+      const mock = data.mode === "mock";
+      let state = "ok", text = `Backend online · ${data.mode}`;
+      if (data.keys && data.keys.merchantPrivateKey === false) {
+        state = "warn"; text += " · signing key missing";
+      } else if (data.keys) {
+        text += " · signing key loaded";
+      }
+      if (mock) {
+        state = "warn";
+        $("notice").innerHTML = "<strong>Mock mode.</strong> This backend talks to a local mock gateway, so nothing reaches Telebirr.";
+      }
+      box.dataset.state = state; txt.textContent = text;
+    } catch {
+      box.dataset.state = "bad"; txt.textContent = "Backend unreachable";
+    }
+  }
+
+  /* ---------------- slip rendering ---------------- */
+  let cur = null;
+  let busy = false;
+  let pollTimer = null;
+
+  function render(animate) {
+    const slip = $("slip");
+    if (!cur) {
+      slip.dataset.tone = "none";
+      $("stateText").textContent = LABEL.none;
+      $("amountText").hidden = true;
+      $("empty").hidden = false; $("orderBody").hidden = true;
+      return;
+    }
+    const tone = toneOf(cur.status);
+    slip.dataset.tone = tone;
+    $("stateText").textContent = tone === "unknown" ? `Status: ${cur.status}` : LABEL[tone];
+    $("amountText").hidden = false;
+    $("amountText").innerHTML = "";
+    $("amountText").append(document.createTextNode(Number(cur.amount).toFixed(2) + " "));
+    const u = document.createElement("small"); u.textContent = "ETB"; $("amountText").append(u);
+    $("fId").textContent = cur.id;
+    $("fPrepay").textContent = cur.prepay;
+    $("fTitle").textContent = cur.title;
+    $("fCreated").textContent = fmtTime(cur.createdAt);
+    $("fCode").textContent = cur.receiveCode;
+    $("transRow").hidden = !cur.transId;
+    $("fTrans").textContent = cur.transId || "";
+    $("empty").hidden = true; $("orderBody").hidden = false;
+    $("checked").textContent = cur.checkedAt ? `Last checked ${fmtClock(cur.checkedAt)}` : "Not checked yet";
+    $("checked").classList.remove("warn");
+    $("pulse").classList.toggle("on", tone === "wait" && $("auto").checked && !expired());
+    if (animate) { slip.classList.remove("print"); void slip.offsetWidth; slip.classList.add("print"); }
+  }
+
+  const expired = () => cur && Date.now() - cur.createdAt > WINDOW_MS;
+
+  function renderHistory() {
+    const list = $("list");
+    list.textContent = "";
+    $("clearBtn").hidden = orders.length === 0;
+    if (!orders.length) {
+      const d = document.createElement("div");
+      d.className = "item none";
+      d.textContent = "No orders yet. Orders you create in this browser are listed here.";
+      list.append(d);
+      return;
+    }
+    for (const o of orders) {
+      const row = document.createElement("div"); row.className = "item";
+      const t = document.createElement("span"); t.className = "t"; t.textContent = fmtTime(o.createdAt);
+      const title = document.createElement("span"); title.textContent = o.title;
+      const amt = document.createElement("span"); amt.className = "mono"; amt.textContent = Number(o.amount).toFixed(2) + " ETB";
+      const id = document.createElement("span"); id.className = "mono"; id.textContent = o.id;
+      const chip = document.createElement("span"); chip.className = "chip";
+      const tone = toneOf(o.status); chip.dataset.tone = tone;
+      chip.textContent = tone === "unknown" ? o.status : LABEL[tone];
+      const open = document.createElement("button"); open.className = "btn ghost small"; open.type = "button";
+      open.textContent = "Open"; open.addEventListener("click", () => select(o.id));
+      row.append(t, title, amt, id, chip, open);
+      list.append(row);
+    }
+  }
+
+  function select(id) {
+    const o = orders.find((x) => x.id === id);
+    if (!o) return;
+    cur = { ...o };
+    $("raw").textContent = "—";
+    render(true);
+    window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    checkStatus(true);
+    schedulePoll();
+  }
+
+  /* ---------------- create ---------------- */
+  function showCreateError(title, body) {
+    $("createErrorTitle").textContent = title;
+    $("createErrorBody").textContent = body;
+    $("createError").hidden = false;
+  }
+
+  function friendlyError(data, status) {
+    const msg = (data && data.error) || `The backend answered with HTTP ${status}.`;
+    if (/Received null|key\.key/.test(msg)) {
+      return ["The backend has no signing key", "Set MERCHANT_PRIVATE_KEY on the server and redeploy. The key file is not part of the repository."];
+    }
+    return ["Order not created", msg];
+  }
+
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("createError").hidden = true;
+    const title = $("title").value.trim();
+    const amountRaw = $("amount").value.trim();
+    let bad = false;
+    $("titleErr").hidden = true; $("amountErr").hidden = true;
+    $("title").removeAttribute("aria-invalid"); $("amount").removeAttribute("aria-invalid");
+    if (!title) {
+      $("titleErr").textContent = "Enter a title for the order."; $("titleErr").hidden = false;
+      $("title").setAttribute("aria-invalid", "true"); bad = true;
+    }
+    if (!/^\d+(\.\d{1,2})?$/.test(amountRaw) || Number(amountRaw) <= 0) {
+      $("amountErr").textContent = "Enter an amount above 0 with up to two decimals, like 1.00.";
+      $("amountErr").hidden = false; $("amount").setAttribute("aria-invalid", "true"); bad = true;
+    }
+    if (bad) { ($("title").getAttribute("aria-invalid") ? $("title") : $("amount")).focus(); return; }
+
+    const amount = Number(amountRaw).toFixed(2);
+    const btn = $("createBtn");
+    btn.disabled = true; btn.textContent = "Creating…";
+    try {
+      const { ok, status, data } = await api("/api/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, amount }),
+      });
+      $("raw").textContent = JSON.stringify(data, null, 2);
+      if (!ok || !data || !data.merch_order_id) {
+        const [t, b] = friendlyError(data, status);
+        showCreateError(t, b);
+        return;
+      }
+      const order = {
+        id: data.merch_order_id, prepay: data.prepay_id, receiveCode: data.receiveCode,
+        title, amount, createdAt: Date.now(), status: "WAIT_PAY", transId: "", checkedAt: 0,
+      };
+      upsert(order); cur = { ...order };
+      render(true); renderHistory(); schedulePoll();
+    } catch (err) {
+      showCreateError("Could not reach the backend", err.name === "AbortError" ? "The request took longer than 45 seconds." : "Check your connection and try again.");
+    } finally {
+      btn.disabled = false; btn.textContent = "Create order";
+    }
+  });
+
+  /* ---------------- status ---------------- */
+  async function checkStatus(silent) {
+    if (!cur || busy) return;
+    busy = true;
+    const btn = $("checkBtn");
+    if (!silent) { btn.disabled = true; btn.textContent = "Checking…"; }
+    const id = cur.id;
+    try {
+      const { ok, data } = await api("/api/query-order/" + encodeURIComponent(id));
+      if (!cur || cur.id !== id) return;
+      $("raw").textContent = JSON.stringify(data, null, 2);
+      const biz = data && data.biz_content;
+      if (ok && data && data.result === "SUCCESS" && biz) {
+        const status = biz.order_status || biz.trade_status || cur.status;
+        cur = { ...cur, status, transId: biz.trans_id || cur.transId, checkedAt: Date.now() };
+        upsert({ id, status: cur.status, transId: cur.transId });
+        render(false); renderHistory();
+      } else {
+        render(false);
+        $("checked").textContent = (data && (data.msg || data.error)) || "Telebirr did not return a status for this order.";
+        $("checked").classList.add("warn");
+      }
+    } catch {
+      render(false);
+      $("checked").textContent = "Could not reach the backend. Will try again.";
+      $("checked").classList.add("warn");
+    } finally {
+      busy = false;
+      btn.disabled = false; btn.textContent = "Check status";
+    }
+  }
+  $("checkBtn").addEventListener("click", () => { checkStatus(false); schedulePoll(); });
+
+  function schedulePoll() {
+    clearTimeout(pollTimer);
+    if (!cur || !$("auto").checked || toneOf(cur.status) !== "wait") { $("pulse").classList.remove("on"); return; }
+    if (expired()) {
+      $("pulse").classList.remove("on");
+      $("checked").textContent = "The 120-minute order window has passed. Check status once more to confirm it closed.";
+      $("checked").classList.add("warn");
+      return;
+    }
+    $("pulse").classList.add("on");
+    pollTimer = setTimeout(async () => {
+      if (!document.hidden) await checkStatus(true);
+      schedulePoll();
+    }, POLL_MS);
+  }
+  $("auto").addEventListener("change", schedulePoll);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && cur) { checkStatus(true); schedulePoll(); } });
+
+  /* ---------------- copy ---------------- */
+  document.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-copy]");
+    if (!b) return;
+    const text = $(b.dataset.copy).textContent;
+    try { await navigator.clipboard.writeText(text); }
+    catch {
+      const r = document.createRange(); r.selectNodeContents($(b.dataset.copy));
+      const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+      try { document.execCommand("copy"); } catch {}
+      s.removeAllRanges();
+    }
+    const old = b.textContent; b.textContent = "Copied";
+    $("copyLive").textContent = "Copied";
+    setTimeout(() => { b.textContent = old; $("copyLive").textContent = ""; }, 1500);
+  });
+
+  $("clearBtn").addEventListener("click", () => {
+    if (!confirm("Remove all orders from this list? They stay on Telebirr; only this browser's list is cleared.")) return;
+    orders = []; persist(); cur = null; clearTimeout(pollTimer); render(false); renderHistory();
+  });
+
+  /* ---------------- boot ---------------- */
+  renderHistory();
+  loadHealth();
+  if (orders.length) { cur = { ...orders[0] }; render(false); if (toneOf(cur.status) === "wait") { checkStatus(true); schedulePoll(); } }
+  else render(false);
+})();
+</script>
+</body>
+</html>

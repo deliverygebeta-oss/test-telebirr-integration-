@@ -6,7 +6,12 @@ const notifyRoutes = require("./routes/notify");
 function createApp() {
   const app = express();
   app.use(express.json());
-  app.use(express.static(require("path").join(__dirname, "..", "..", "web-test-client")));
+  const path = require("path");
+  // The payment console (backend/public) is served at "/" — same origin as the
+  // API, so the browser needs no CORS setup.
+  app.use(express.static(path.join(__dirname, "..", "public")));
+  // Original mock-gateway test client, only present in the full project checkout.
+  app.use("/legacy", express.static(path.join(__dirname, "..", "..", "web-test-client")));
 
   // `keys` only reports WHETHER each key loaded (true/false), never the key
   // itself — handy for checking a hosted deployment's environment variables.
