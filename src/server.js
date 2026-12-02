@@ -8,7 +8,19 @@ function createApp() {
   app.use(express.json());
   app.use(express.static(require("path").join(__dirname, "..", "..", "web-test-client")));
 
-  app.get("/health", (req, res) => res.json({ ok: true, mode: config.MODE, baseUrl: config.baseUrl }));
+  // `keys` only reports WHETHER each key loaded (true/false), never the key
+  // itself — handy for checking a hosted deployment's environment variables.
+  app.get("/health", (req, res) =>
+    res.json({
+      ok: true,
+      mode: config.MODE,
+      baseUrl: config.baseUrl,
+      keys: {
+        merchantPrivateKey: !!config.merchantPrivateKey,
+        platformPublicKey: !!config.platformPublicKey,
+      },
+    })
+  );
   app.use("/api", paymentRoutes);
   app.use("/api", notifyRoutes);
 
