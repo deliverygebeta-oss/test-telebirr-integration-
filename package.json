@@ -1,0 +1,19 @@
+{
+  "name": "telebirr-inapp-sdk-test-backend",
+  "version": "1.0.0",
+  "description": "Self-contained test project for the Telebirr InApp SDK integration (fabric token, create order, start pay, backend notify, query order). Includes a mock Telebirr gateway so the full flow can be exercised end-to-end without live credentials.",
+  "type": "commonjs",
+  "main": "src/server.js",
+  "scripts": {
+    "generate-keys": "node ./keys/generate-keys.js",
+    "mock:start": "node ./mock-telebirr/server.js",
+    "start": "node ./src/server.js",
+    "dev:all": "node ./scripts/run-all.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "axios": "^1.7.7",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2"
+  }
+}
