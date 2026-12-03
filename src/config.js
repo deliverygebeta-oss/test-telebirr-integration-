@@ -51,6 +51,10 @@ module.exports = {
   appSecret: process.env.APP_SECRET || "test-app-secret",
   merchantAppId: process.env.MERCHANT_APP_ID || "test-merchant-app-id",
   merchantCode: process.env.MERCHANT_CODE || "200001",
+  // "Cross-App" = a third-party app calling the Telebirr SDK (what this project does).
+  // "InApp" is for mini-apps inside the Telebirr SuperApp, and the production Telebirr app
+  // rejects InApp orders from the SDK ("trade type is not filled in, or it is incorrect").
+  tradeType: process.env.TRADE_TYPE || "Cross-App",
   notifyUrl: process.env.NOTIFY_URL || `http://localhost:${BACKEND_PORT}/api/notify`,
   redirectUrl: process.env.REDIRECT_URL || `http://localhost:${BACKEND_PORT}/api/redirect`,
   merchantPrivateKey: readKey("MERCHANT_PRIVATE_KEY_PATH", "./keys/merchant-private-key.pem", "MERCHANT_PRIVATE_KEY", "PRIVATE KEY"),

@@ -10,13 +10,18 @@
 const axios = require("axios");
 const config = require("../config");
 const { signParams } = require("../utils/signing");
-const { createTimeStamp, createNonceStr, createMerchantOrderId } = require("../utils/tools");
+const { createTimeStamp, createNonceStr, createMerchantOrderId, sanitizeTitle } = require("../utils/tools");
 const { applyFabricToken } = require("./fabricTokenService");
 const orderStore = require("../store/orderStore");
 
-async function createOrder({ title, amount, tradeType = "InApp", merchOrderId }) {
-  if (!title || !amount) {
+async function createOrder({ title: rawTitle, amount, tradeType = config.tradeType, merchOrderId }) {
+  if (!rawTitle || !amount) {
     throw new Error("title and amount are required");
+  }
+  // Telebirr rejects titles with characters like - + = / & ( ) : ; ! ? etc.
+  const title = sanitizeTitle(rawTitle);
+  if (!title) {
+    throw new Error("title must contain letters or numbers (special characters are removed)");
   }
 
   const tokenInfo = await applyFabricToken();
